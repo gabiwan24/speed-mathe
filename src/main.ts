@@ -532,7 +532,7 @@ function finishPuzzle(summary: RoundSummary, puzzle: Puzzle) {
   save(data);
 
   fillResult({
-    mode: `Zahlenrätsel bis ${puzzle.max} · Stufe ${puzzle.level} · ${summary.count} Zahlen eingesetzt`,
+    mode: `Zahlenrätsel bis ${puzzle.max} · ${levelName(puzzle.level)} · ${summary.count} Zahlen eingesetzt`,
     title: 'Geschafft!',
     imp,
     rank: added.rank,
@@ -798,8 +798,10 @@ document.querySelectorAll<HTMLButtonElement>('[data-score-mode]').forEach((b) =>
 });
 // ---- options dropdown (length, time variant, booster) ----
 
+const levelName = (l: 1 | 2) => (l === 1 ? 'Einfach' : 'Schwer');
+
 const optionLabel = (c: RoundConfig) =>
-  c.mode === 'puzzle' ? `Stufe ${c.level ?? 2} · bis ${clampPuzzleMax(c.max)}` : [
+  c.mode === 'puzzle' ? `${levelName(c.level ?? 2)} · bis ${clampPuzzleMax(c.max)}` : [
     c.display === 'balls' ? 'Kugeln' : '',
     c.booster ? `Booster bis ${MODES[c.mode].boosterRange}` : '',
     `${c.length} Aufgaben`,

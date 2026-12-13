@@ -32,6 +32,7 @@ describe('storage', () => {
 
   it('puzzle max defaults to 20; old saves without it get 20', () => {
     expect(defaults().settings.max).toBe(20);
+    expect(defaults().settings.level).toBe(1);
     const old = JSON.stringify({ v: 1, settings: { mode: 'plus', booster: false, length: 20, variant: 'clock' } });
     expect(load({ getItem: () => old }).settings.max).toBe(20);
   });

@@ -99,5 +99,7 @@ describe('recordKey for the puzzle', () => {
     expect(recordKey({ ...c, max: 50 })).toBe('puzzle|50|clock|tap');
     expect(recordKey(c)).toBe('puzzle|20|clock|tap');
     expect(recordKey({ ...c, max: 50, length: 30, display: 'balls' })).toBe('puzzle|50|clock|tap');
+    expect(recordKey({ ...c, max: 50, level: 2 })).toBe('puzzle|50|clock|tap');
+    expect(recordKey({ ...c, max: 50, level: 1 })).toBe('puzzle|50|clock|tap|easy');
   });
 });

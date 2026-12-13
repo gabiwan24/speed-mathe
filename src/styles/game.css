@@ -541,9 +541,14 @@ strong { font-weight: var(--weight-medium); }
 .pz-cell.d3 { font-size: calc(var(--cell) * 0.34); }
 /* Numbers are framed cells; the operator and "=" are only signs between them. */
 .pz-cell.num { background: var(--surface); border: 1px solid var(--border-strong); }
-.pz-cell.op, .pz-cell.eq { color: var(--text-muted); }
+/* Bars behind each equation (horizontal / vertical): half a cell thick, the framed numbers sit on them. */
+.pz-bar { background: var(--border-strong); pointer-events: none; }
+.pz-bar.h { align-self: center; height: 52%; }
+.pz-bar.v { justify-self: center; width: 52%; }
+.pz-cell { position: relative; }
+.pz-cell.op, .pz-cell.eq { color: var(--text); }
 /* Empty field: same plain frame as the answer box in the task rounds. */
-.pz-cell.blank { border: 2px solid var(--text); background: transparent; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.pz-cell.blank { border: 2px solid var(--text); background: var(--surface); cursor: pointer; transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 .pz-grid.picking .pz-cell.blank:not(.taken):hover { background: var(--surface-2); }
 /* Yellow = selected. */
 .pz-cell.blank.sel { background: var(--accent); border-color: var(--accent-edge); color: var(--accent-ink); }

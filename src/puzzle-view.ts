@@ -43,7 +43,17 @@ export function createPuzzleView(onDone: (summary: RoundSummary, puzzle: Puzzle)
     const area = $('pz-area');
     area.style.setProperty('--cols', String(p.cols));
     area.style.setProperty('--rows', String(p.rows));
-    grid.innerHTML = p.cells
+    // One bar per equation, drawn first so the cells lie on top: horizontal and vertical bars show what belongs together.
+    const bars = p.eqs
+      .map((e) => {
+        const a = p.cells[e[0]];
+        const horiz = p.cells[e[4]].r === a.r;
+        return horiz
+          ? `<div class="pz-bar h" style="grid-row:${a.r + 1};grid-column:${a.c + 1} / span 5"></div>`
+          : `<div class="pz-bar v" style="grid-row:${a.r + 1} / span 5;grid-column:${a.c + 1}"></div>`;
+      })
+      .join('');
+    grid.innerHTML = bars + p.cells
       .map((c, i) => {
         const digits = c.kind === 'num' ? ` d${String(c.value).length}` : '';
         const blank = c.blank ? ' blank' : '';

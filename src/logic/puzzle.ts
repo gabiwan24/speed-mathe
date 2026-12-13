@@ -39,7 +39,11 @@ export interface PuzzleCell {
   blank: boolean;
 }
 
+/** 1 = at most one number missing per equation; 2 = up to two (solving another equation comes first). */
+export type PuzzleLevel = 1 | 2;
+
 export interface Puzzle {
+  level: PuzzleLevel;
   rows: number;
   cols: number;
   cells: PuzzleCell[];
@@ -193,7 +197,7 @@ export function solvable(eqNums: number[][], blanks: Set<number>): boolean {
 }
 
 /** Builds the puzzle from a lattice: trims to the bounding box, picks the blanks. Null if too few blanks. */
-function finish(lat: Lattice, max: number, rng: Rng): Puzzle | null {
+function finish(lat: Lattice, max: number, level: PuzzleLevel, rng: Rng): Puzzle | null {
   let r0 = LATTICE, c0 = LATTICE, r1 = 0, c1 = 0;
   const index = new Map<string, number>();
   const cells: PuzzleCell[] = [];
@@ -215,14 +219,19 @@ function finish(lat: Lattice, max: number, rng: Rng): Puzzle | null {
   const numIds = shuffle(rng, cells.flatMap((c, i) => (c.kind === 'num' ? [i] : [])));
   const target = Math.min(numIds.length - 1, Math.max(3, Math.round(numIds.length * BLANK_SHARE)));
   const blanks = new Set<number>();
+  const blanksIn = (nums: number[]) => nums.filter((i) => blanks.has(i)).length;
+  const cap = level === 1 ? 1 : 2;
   for (const id of numIds) {
     if (blanks.size >= target) break;
     blanks.add(id);
-    if (!solvable(eqNums, blanks)) blanks.delete(id);
+    if (!solvable(eqNums, blanks) || eqNums.some((e) => blanksIn(e) > cap)) blanks.delete(id);
   }
   if (blanks.size < 3) return null;
+  // Level 2 must really differ from level 1: some equation has two blanks (needs another equation first).
+  if (level === 2 && !eqNums.some((e) => blanksIn(e) === 2)) return null;
   for (const id of blanks) cells[id].blank = true;
   return {
+    level,
     rows: r1 - r0 + 1,
     cols: c1 - c0 + 1,
     cells,
@@ -233,27 +242,27 @@ function finish(lat: Lattice, max: number, rng: Rng): Puzzle | null {
 }
 
 /** A fresh puzzle whose numbers are all ≤ max. Always terminates: retries, then relaxes the equation count. */
-export function generatePuzzle(max: number, rng: Rng = Math.random): Puzzle {
+export function generatePuzzle(max: number, level: PuzzleLevel = 2, rng: Rng = Math.random): Puzzle {
   for (const minEqs of [6, 5, 4, 3, 2]) {
     for (let i = 0; i < 80; i++) {
       const lat = grow(max, minEqs, rng);
-      const puzzle = lat && finish(lat, max, rng);
+      const puzzle = lat && finish(lat, max, level, rng);
       if (puzzle) return puzzle;
     }
   }
   // Practically unreachable (max ≥ 10 always yields 3+ equations); a fixed small puzzle keeps the game safe.
-  return fallback(max);
+  return fallback(max, level);
 }
 
-function fallback(max: number): Puzzle {
+function fallback(max: number, level: PuzzleLevel): Puzzle {
   const cells: PuzzleCell[] = [
     { r: 0, c: 0, kind: 'num', text: '2', value: 2, blank: true },
     { r: 0, c: 1, kind: 'op', text: '+', value: 0, blank: false },
     { r: 0, c: 2, kind: 'num', text: '3', value: 3, blank: false },
     { r: 0, c: 3, kind: 'eq', text: '=', value: 0, blank: false },
-    { r: 0, c: 4, kind: 'num', text: '5', value: 5, blank: true },
+    { r: 0, c: 4, kind: 'num', text: '5', value: 5, blank: false },
   ];
-  return { rows: 1, cols: 5, cells, eqs: [[0, 1, 2, 3, 4]], max, tray: [2, 5] };
+  return { level, rows: 1, cols: 5, cells, eqs: [[0, 1, 2, 3, 4]], max, tray: [2] };
 }
 
 /** Does the equation hold? Used by tests (and as a safety net) – never trust stored answers alone. */

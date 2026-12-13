@@ -85,3 +85,4 @@
 2026-12-13 – Option label column has a fixed min width (6em, fits "Maximalzahl") so the controls keep their left edge when rows appear or disappear
 2026-12-13 – Saves with the removed display value 'frames' fall back to 'numbers' on load (the option had been deployed)
 2026-12-13 – Puzzle Maximalzahl is a slider 20–100 in steps of 10 (flat track, square yellow thumb) instead of 10/20/50/100 segments – owner decision; puzzles now have up to 8 equations on the 9x9 lattice
+2026-12-13 – Puzzle levels: 1 = at most one blank per equation, 2 = up to two (another equation must be solved first); own records per level (level 2 keeps the old key); equations drawn as horizontal/vertical bars behind the cells – owner decision

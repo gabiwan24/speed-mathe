@@ -14,10 +14,21 @@ function seeded(seed: number) {
   };
 }
 
-const SEEDS = 200;
+const SEEDS = 100;
 
-describe.each(PUZZLE_MAXES)('generatePuzzle (max %i)', (max) => {
-  const puzzles: Puzzle[] = Array.from({ length: SEEDS }, (_, i) => generatePuzzle(max, seeded(i + 1)));
+const COMBOS = PUZZLE_MAXES.flatMap((max) => ([1, 2] as const).map((level) => [max, level] as const));
+
+describe.each(COMBOS)('generatePuzzle (max %i, level %i)', (max, level) => {
+  const puzzles: Puzzle[] = Array.from({ length: SEEDS }, (_, i) => generatePuzzle(max, level, seeded(i + 1)));
+
+  it('level 1: at most one blank per equation; level 2: at most two, and some equation has two', () => {
+    for (const p of puzzles) {
+      const perEq = p.eqs.map((e) => [e[0], e[2], e[4]].filter((i) => p.cells[i].blank).length);
+      expect(p.level).toBe(level);
+      expect(Math.max(...perEq)).toBeLessThanOrEqual(level);
+      if (level === 2) expect(perEq).toContain(2);
+    }
+  });
 
   it('every equation holds and every number is within 1..max', () => {
     for (const p of puzzles) {
@@ -95,7 +106,7 @@ describe('solvable', () => {
 });
 
 describe('PuzzleRound', () => {
-  const puzzle = generatePuzzle(20, seeded(7));
+  const puzzle = generatePuzzle(20, 2, seeded(7));
   const blankIds = puzzle.cells.flatMap((c, i) => (c.blank ? [i] : []));
 
   it('accepts the solution value, rejects others and counts mistakes', () => {

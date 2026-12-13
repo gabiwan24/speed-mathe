@@ -83,6 +83,7 @@ function renderHome() {
   const isPuzzle = s.mode === 'puzzle';
   for (const id of ['row-length', 'row-variant', 'row-display']) setShown($(id), !isPuzzle);
   setShown($('row-max'), isPuzzle);
+  setShown($('row-level'), isPuzzle);
   $<HTMLInputElement>('max-slider').value = String(clampPuzzleMax(s.max));
   $('max-val').textContent = String(clampPuzzleMax(s.max));
   $('max-slider').style.setProperty('--pct', `${((clampPuzzleMax(s.max) - 20) / 80) * 100}%`);
@@ -92,9 +93,9 @@ function renderHome() {
   $('booster').setAttribute('aria-checked', String(boosterOn));
 
   document.querySelectorAll<HTMLElement>('[data-setting]').forEach((group) => {
-    const key = group.dataset.setting as 'length' | 'variant' | 'display';
+    const key = group.dataset.setting as 'length' | 'variant' | 'display' | 'level';
     group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.value === String(s[key] ?? 'numbers')));
+      b.setAttribute('aria-pressed', String(b.dataset.value === String(s[key] ?? (key === 'level' ? 1 : 'numbers'))));
     });
   });
 
@@ -133,8 +134,8 @@ document.querySelectorAll<HTMLElement>('[data-setting]').forEach((group) => {
   group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
     b.addEventListener('click', () => {
       const v = b.dataset.value!;
-      const key = group.dataset.setting as 'length' | 'variant' | 'display';
-      updateSettings(key === 'length' ? { length: Number(v) as 20 | 30 } : { [key]: v });
+      const key = group.dataset.setting as 'length' | 'variant' | 'display' | 'level';
+      updateSettings(key === 'length' ? { length: Number(v) as 20 | 30 } : key === 'level' ? { level: Number(v) as 1 | 2 } : { [key]: v });
     });
   });
 });
@@ -160,7 +161,7 @@ let session: Session | null = null;
 
 /** Zahlenrätsel: countdown, then the puzzle screen with the stopwatch. */
 function startPuzzle() {
-  const puzzle = generatePuzzle(clampPuzzleMax(data.settings.max));
+  const puzzle = generatePuzzle(clampPuzzleMax(data.settings.max), data.settings.level ?? 1);
   session = null;
   runCountdown(() => {
     show('puzzle');
@@ -516,7 +517,7 @@ function showResult(imp: Improvement | null) {
 /** A solved puzzle: record per largest number (ranked by time), stars, result screen without Knackpunkte. */
 function finishPuzzle(summary: RoundSummary, puzzle: Puzzle) {
   pz.stop();
-  const cfg: RoundConfig = { mode: 'puzzle', booster: false, length: 20, variant: 'clock', max: puzzle.max };
+  const cfg: RoundConfig = { mode: 'puzzle', booster: false, length: 20, variant: 'clock', max: puzzle.max, level: puzzle.level };
   data.lastCfg = cfg;
   const key = recordKey(cfg);
   const list = data.history[key] ?? [];
@@ -531,7 +532,7 @@ function finishPuzzle(summary: RoundSummary, puzzle: Puzzle) {
   save(data);
 
   fillResult({
-    mode: `Zahlenrätsel bis ${puzzle.max} · ${summary.count} Zahlen eingesetzt`,
+    mode: `Zahlenrätsel bis ${puzzle.max} · Stufe ${puzzle.level} · ${summary.count} Zahlen eingesetzt`,
     title: 'Geschafft!',
     imp,
     rank: added.rank,
@@ -798,7 +799,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-score-mode]').forEach((b) =>
 // ---- options dropdown (length, time variant, booster) ----
 
 const optionLabel = (c: RoundConfig) =>
-  c.mode === 'puzzle' ? `bis ${clampPuzzleMax(c.max)}` : [
+  c.mode === 'puzzle' ? `Stufe ${c.level ?? 2} · bis ${clampPuzzleMax(c.max)}` : [
     c.display === 'balls' ? 'Kugeln' : '',
     c.booster ? `Booster bis ${MODES[c.mode].boosterRange}` : '',
     `${c.length} Aufgaben`,
@@ -808,7 +809,7 @@ const optionLabel = (c: RoundConfig) =>
     .join(' · ');
 
 function optionsFor(mode: Mode): RoundConfig[] {
-  if (mode === 'puzzle') return PUZZLE_MAXES.map((max) => ({ mode, booster: false, length: 20, variant: 'clock', max }));
+  if (mode === 'puzzle') return ([1, 2] as const).flatMap((level) => PUZZLE_MAXES.map((max) => ({ mode, booster: false, length: 20, variant: 'clock' as const, max, level })));
   const boosters = MODES[mode].boosterRange === null ? [false] : [false, true];
   const out: RoundConfig[] = [];
   for (const display of ['numbers', 'balls'] as const)

@@ -19,7 +19,7 @@ const KEY = 'speed-mathe:v1';
 
 export const defaults = (): SaveData => ({
   v: 1,
-  settings: { mode: 'love', booster: false, length: 20, variant: 'clock', display: 'numbers', max: 20 },
+  settings: { mode: 'love', booster: false, length: 20, variant: 'clock', display: 'numbers', max: 20, level: 1 },
   history: {},
   last: {},
   lastCfg: null,

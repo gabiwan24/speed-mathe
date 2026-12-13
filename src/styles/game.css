@@ -54,6 +54,8 @@ strong { font-weight: var(--weight-medium); }
 .mode:hover { background: var(--surface-2); }
 .mode[aria-checked="true"] { border-color: var(--text); }
 .mode[aria-checked="true"]::before { opacity: 1; }
+/* Zahlenrätsel: the fifth tile spans both columns and keeps name and range on one line (small). */
+.mode-wide { grid-column: 1 / -1; grid-auto-flow: column; justify-content: center; gap: var(--space-2); min-height: clamp(2.75rem, 7dvh, 3.5rem); }
 .mode-name { font-size: var(--text-base); font-weight: var(--weight-medium); }
 .mode-range { color: var(--text-muted); font-size: var(--text-base); font-weight: var(--weight-medium); }
 
@@ -70,7 +72,7 @@ strong { font-weight: var(--weight-medium); }
   .setting-label { font-size: var(--text-base); }
 }
 .opt-control-end { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; }
-.setting-label { font-size: var(--text-md); }
+.setting-label { font-size: var(--text-md); min-width: 6em; }   /* fits "Maximalzahl", so the label column is the same width in every mode */
 
 .switch {
   position: relative;
@@ -339,6 +341,7 @@ strong { font-weight: var(--weight-medium); }
 
 .filters { display: grid; gap: var(--space-2); }
 .chips { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }   /* equal-width, like the mode tiles */
+.chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .chip {
   height: var(--btn-h);
   padding: 0 var(--space-3);
@@ -512,3 +515,55 @@ strong { font-weight: var(--weight-medium); }
 .glyph-balls .g1 { background: var(--surface); }
 .glyph-balls .g2 { background: var(--text-muted); }
 .glyph-balls .g3 { background: var(--text); }
+
+/* ---------- Zahlenrätsel (puzzle) ---------- */
+
+/* Size container like .task-area: the cell size comes from what is left on screen, never from the content. */
+.pz-area { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: var(--space-2); container-type: size; overflow: clip; }
+.pz-grid {
+  /* 2rem = feedback line + gap; 2.75rem caps the cell on big screens. */
+  --cell: min(2.75rem, calc((100cqw - (var(--cols, 9) - 1) * 2px) / var(--cols, 9)), calc((100cqh - 2rem - (var(--rows, 9) - 1) * 2px) / var(--rows, 9)));
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 9), var(--cell));
+  grid-template-rows: repeat(var(--rows, 9), var(--cell));
+  gap: 2px;
+}
+.pz-area .feedback { grid-row: 2; text-align: center; }
+.pz-cell {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  font: var(--weight-medium) calc(var(--cell) * 0.5)/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.pz-cell.d2 { font-size: calc(var(--cell) * 0.44); }
+.pz-cell.d3 { font-size: calc(var(--cell) * 0.34); }
+/* Numbers are framed cells; the operator and "=" are only signs between them. */
+.pz-cell.num { background: var(--surface); border: 1px solid var(--border-strong); }
+.pz-cell.op, .pz-cell.eq { color: var(--text-muted); }
+/* Empty field: same plain frame as the answer box in the task rounds. */
+.pz-cell.blank { border: 2px solid var(--text); background: transparent; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.pz-grid.picking .pz-cell.blank:not(.taken):hover { background: var(--surface-2); }
+/* Yellow = selected. */
+.pz-cell.blank.sel { background: var(--accent); border-color: var(--accent-edge); color: var(--accent-ink); }
+.pz-cell.blank.taken { cursor: default; }
+.pz-cell.blank.placed { background: var(--accent-2); border-color: var(--accent-2-edge); color: var(--accent-ink); }
+.pz-cell.blank.bad { background: var(--surface); color: var(--danger); border-color: var(--danger); animation: shake var(--dur-slow) var(--ease-out); }
+
+.pz-tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr)); gap: var(--space-2); align-content: start; }
+.pz-tile {
+  height: clamp(2.5rem, 6dvh, 3.25rem);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--weight-medium) var(--text-lg) var(--font-mono);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.pz-tile:hover { background: var(--surface-2); }
+.pz-tile[aria-pressed="true"] { background: var(--accent); border-color: var(--accent-edge); color: var(--accent-ink); }
+/* A used tile keeps its place (nothing in the tray moves) and only fades out. */
+.pz-tile.used { opacity: 0; pointer-events: none; }
+.pz-ghost { position: fixed; z-index: 5; margin: 0; pointer-events: none; display: grid; place-items: center; }

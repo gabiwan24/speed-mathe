@@ -1,4 +1,4 @@
-export type Mode = 'love' | 'plus' | 'minus' | 'mixed';
+export type Mode = 'love' | 'plus' | 'minus' | 'mixed' | 'puzzle';
 export type Rng = () => number;
 
 export interface Fact {
@@ -24,6 +24,8 @@ export const MODES: Record<Mode, ModeInfo> = {
   plus: { label: '+ Plus rechnen', range: 20, boosterRange: null },
   minus: { label: '− Minus rechnen', range: 20, boosterRange: null },
   mixed: { label: 'Bunt gemischt', range: 20, boosterRange: 30 },
+  // Zahlenrätsel is not a task round: its range is the setting `max` (see puzzle.ts).
+  puzzle: { label: 'Zahlenrätsel', range: 20, boosterRange: null },
 };
 
 export const CROSSING_SHARE = 0.4;
@@ -100,6 +102,8 @@ export function factPool(mode: Mode, booster: boolean): Fact[] {
       const max = booster ? 30 : 20;
       return [...plusPool(max), ...minusPool(max)];
     }
+    case 'puzzle':
+      return [];
   }
 }
 

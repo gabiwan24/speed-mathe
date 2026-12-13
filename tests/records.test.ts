@@ -92,3 +92,12 @@ describe('addToHistory', () => {
     expect(list).toHaveLength(1);
   });
 });
+
+describe('recordKey for the puzzle', () => {
+  it('is per largest number and ignores task options', () => {
+    const c = { mode: 'puzzle' as const, booster: false, length: 20 as const, variant: 'clock' as const };
+    expect(recordKey({ ...c, max: 50 })).toBe('puzzle|50|clock|tap');
+    expect(recordKey(c)).toBe('puzzle|20|clock|tap');
+    expect(recordKey({ ...c, max: 50, length: 30, display: 'balls' })).toBe('puzzle|50|clock|tap');
+  });
+});

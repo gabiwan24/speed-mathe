@@ -39,3 +39,11 @@ Scope: playable speed-math PWA with 4 modes, boosters, 20/30 tasks, 10-s and sto
 
 - [x] G8: docs updated (CLAUDE.md run/structure, STATUS.md, DECISIONS.md)
   EVIDENCE: manual – CLAUDE.md Run/Structure/Regelbuch/Gotchas, STATUS.md rewritten 2026-10-10, DECISIONS.md +10 lines incl. both owner rules from mid-build feedback
+
+- [x] G9: Zahlenrätsel generator: equations hold, numbers ≤ max, solvable by propagation, tray = blanks, 9x9 box, no stray adjacency (200 seeds x 4 maxima)
+  CHECK: npx vitest run tests/puzzle.test.ts
+  EXPECT: /Tests\s+\d+ passed/
+  EVIDENCE: exit=0; 29 passed
+
+- [x] G10: puzzle in the browser: home (label column identical in puzzle and task modes, no scroll at 320x568), full solve incl. wrong tile, pause/quit confirm stops the clock, result without Knackpunkte, Highscore chip + "bis N" option, dark and light
+  EVIDENCE: manual, Browser pane 320x568 / 360x640 / 360x700 dark: segment left edge 134 px in both modes; solve loop: 6 wrong, 19 Sekunden, "Erster Rekord!", knack card hidden; clock 1→1 during confirm; chips 5 with Zahlenrätsel full width

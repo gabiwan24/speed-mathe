@@ -8,7 +8,9 @@ import { ballPlan, ballShades, type BallGroup } from './logic/balls';
 import { layoutTrack, spreadLabels } from './logic/scale';
 import { starsFor, starsText } from './logic/stars';
 import { addToHistory, improvement, recordKey, type BestRound, type Improvement, type RoundConfig } from './logic/records';
-import { Round, TASK_LIMIT_MS, type TaskResult } from './logic/round';
+import { Round, TASK_LIMIT_MS, type RoundSummary, type TaskResult } from './logic/round';
+import { DEFAULT_PUZZLE_MAX, generatePuzzle, PUZZLE_MAXES, type Puzzle } from './logic/puzzle';
+import { createPuzzleView } from './puzzle-view';
 import { addResults, focusFacts, roundKnackpunkte } from './logic/stats';
 import { load, save } from './logic/storage';
 import { factPool, generateTasks, MODES, solvedText, type Fact, type Mode } from './logic/tasks';
@@ -24,7 +26,7 @@ const data = load();
 
 // ---------- views ----------
 
-type ViewId = 'home' | 'countdown' | 'play' | 'result' | 'scores';
+type ViewId = 'home' | 'countdown' | 'play' | 'puzzle' | 'result' | 'scores';
 let currentView: ViewId | null = null;
 
 function show(id: ViewId) {
@@ -74,18 +76,22 @@ function renderHome() {
   });
   document.querySelectorAll<HTMLElement>('[data-range]').forEach((el) => {
     const mode = el.dataset.range as Mode;
-    el.textContent = `bis ${rangeOf(mode, mode === s.mode && boosterOn)}`;
+    el.textContent = `bis ${mode === 'puzzle' ? (s.max ?? DEFAULT_PUZZLE_MAX) : rangeOf(mode, mode === s.mode && boosterOn)}`;
   });
 
+  // The puzzle has its own option (largest number); the task options do not apply to it and are not shown.
+  const isPuzzle = s.mode === 'puzzle';
+  for (const id of ['row-length', 'row-variant', 'row-display']) setShown($(id), !isPuzzle);
+  setShown($('row-max'), isPuzzle);
   // Modes without a booster simply do not show the switch.
   setShown($('booster-row'), info.boosterRange !== null);
   $('booster-range').textContent = info.boosterRange ? `bis ${info.boosterRange}` : '';
   $('booster').setAttribute('aria-checked', String(boosterOn));
 
   document.querySelectorAll<HTMLElement>('[data-setting]').forEach((group) => {
-    const key = group.dataset.setting as 'length' | 'variant' | 'display';
+    const key = group.dataset.setting as 'length' | 'variant' | 'display' | 'max';
     group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.value === String(s[key] ?? 'numbers')));
+      b.setAttribute('aria-pressed', String(b.dataset.value === String(s[key] ?? (key === 'max' ? DEFAULT_PUZZLE_MAX : 'numbers'))));
     });
   });
 
@@ -94,15 +100,19 @@ function renderHome() {
   const practice = $<HTMLButtonElement>('practice-home');
   setShown(practice, focus.length > 0);
   practice.textContent = `Knackpunkte üben (${focus.length})`;
-  // The yellow selection fill / frame slides to the newly selected option.
-  syncMarkers(currentView === 'home');
+  // The yellow selection fill / frame slides to the newly selected option (not when rows were just shown or
+  // hidden: those markers are placed directly).
+  syncMarkers(currentView === 'home' && isPuzzle === wasPuzzle);
+  wasPuzzle = isPuzzle;
 }
+let wasPuzzle = false;
 
 /** Booster is stored per user choice but only applies to modes that have one. */
 const withBooster = (c: RoundConfig): RoundConfig => ({ ...c, booster: c.booster && MODES[c.mode].boosterRange !== null });
 const effectiveConfig = () => withBooster(data.settings);
 
 function currentFocus(cfg: RoundConfig): string[] {
+  if (cfg.mode === 'puzzle') return [];
   return focusFacts(data.stats, factPool(cfg.mode, cfg.booster).map((f) => f.key));
 }
 
@@ -120,8 +130,8 @@ document.querySelectorAll<HTMLElement>('[data-setting]').forEach((group) => {
   group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
     b.addEventListener('click', () => {
       const v = b.dataset.value!;
-      const key = group.dataset.setting as 'length' | 'variant' | 'display';
-      updateSettings(key === 'length' ? { length: Number(v) as 20 | 30 } : { [key]: v });
+      const key = group.dataset.setting as 'length' | 'variant' | 'display' | 'max';
+      updateSettings(key === 'length' ? { length: Number(v) as 20 | 30 } : key === 'max' ? { max: Number(v) } : { [key]: v });
     });
   });
 });
@@ -144,7 +154,19 @@ interface Session {
 
 let session: Session | null = null;
 
+/** Zahlenrätsel: countdown, then the puzzle screen with the stopwatch. */
+function startPuzzle() {
+  const puzzle = generatePuzzle(data.settings.max ?? DEFAULT_PUZZLE_MAX);
+  session = null;
+  runCountdown(() => {
+    show('puzzle');
+    pz.begin(puzzle);
+    if (document.hidden && pz.pause()) $('pause').hidden = false;
+  });
+}
+
 function startRound(practice: boolean, focusOverride?: string[]) {
+  if (data.settings.mode === 'puzzle') return startPuzzle();
   const cfg = effectiveConfig();
   const focus = practice ? (focusOverride ?? currentFocus(cfg)) : [];
   const tasks = generateTasks({ mode: cfg.mode, booster: cfg.booster, count: cfg.length, focus });
@@ -333,6 +355,7 @@ function stopLoop() {
 // ---------- pause / quit ----------
 
 function pauseRound() {
+  if (currentView === 'puzzle') return pz.pause();
   if (!session || currentView !== 'play' || session.held) return false;
   session.held = true;
   session.round.pause(performance.now());
@@ -340,6 +363,7 @@ function pauseRound() {
 }
 
 function resumeRound() {
+  if (currentView === 'puzzle') return pz.resume();
   const s = session;
   if (!s) return;
   s.held = false;
@@ -360,9 +384,10 @@ $('resume').addEventListener('click', () => {
   resumeRound();
 });
 
-$('quit').addEventListener('click', () => {
-  if (pauseRound()) $('confirm').hidden = false;
-});
+for (const id of ['quit', 'pz-quit'])
+  $(id).addEventListener('click', () => {
+    if (pauseRound()) $('confirm').hidden = false;
+  });
 $('confirm-no').addEventListener('click', () => {
   $('confirm').hidden = true;
   resumeRound();
@@ -370,6 +395,7 @@ $('confirm-no').addEventListener('click', () => {
 $('confirm-yes').addEventListener('click', () => {
   $('confirm').hidden = true;
   stopLoop();
+  pz.stop();
   session = null;
   renderHome();
   show('home');
@@ -405,36 +431,21 @@ function finishRound() {
   save(data);
 
   const range = rangeOf(s.cfg.mode, s.cfg.booster);
-  $('result-mode').textContent =
-    `${MODES[s.cfg.mode].label} bis ${range} · ${summary.count} Aufgaben · ${s.cfg.variant === 'limit' ? '10 Sekunden pro Aufgabe' : 'Stoppuhr'}${s.cfg.display === 'balls' ? ' · Kugeln' : ''}` +
-    (s.practice ? ' · Übungsrunde, zählt nicht für den Rekord' : '');
-  $('result-title').textContent = s.practice ? 'Übung geschafft!' : 'Geschafft!';
-
-  const badge = $('record-badge');
-  badge.hidden = !imp;
-  if (imp) badge.textContent = improvementText(imp);
-  // A record already has its badge; other top-20 rounds get their place on the Highscore page.
-  const rankLine = $('result-rank');
-  rankLine.hidden = !rank || !!imp;
-  if (rank) rankLine.textContent = `Platz ${rank} in deinen Highscores`;
-
-  // Times show the written-out unit small under the big number so the tiles do not wrap.
-  const time = (ms: number) => {
-    const t = formatTime(ms);
-    return `${t.value}<span class="unit">${t.unit}</span>`;
-  };
-  const rows: [string, string][] = [['Zeit', time(summary.totalMs)]];
+  const rows: [string, string][] = [['Zeit', timeTile(summary.totalMs)]];
   if (s.cfg.variant === 'limit') rows.push(['Rechtzeitig', `${summary.inTime}/${summary.count}`]);
-  rows.push(['Fehler', String(summary.wrong)], ['Pro Aufgabe', time(summary.totalMs / summary.count)]);
-  const stats = $('result-stats');
-  stats.style.setProperty('--cols', String(rows.length));
-  stats.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-
-  $('stars-gain').textContent = `+${earned.total}`;
-  $('stars-row').innerHTML = Array.from({ length: earned.total }, (_, i) => starSvg(i)).join('');
-  $('stars-why').innerHTML = earned.parts
-    .map((p) => `<li><span>${p.label}</span><span class="stars-plus">+${p.stars}</span></li>`)
-    .join('');
+  rows.push(['Fehler', String(summary.wrong)], ['Pro Aufgabe', timeTile(summary.totalMs / summary.count)]);
+  fillResult({
+    mode:
+      `${MODES[s.cfg.mode].label} bis ${range} · ${summary.count} Aufgaben · ${s.cfg.variant === 'limit' ? '10 Sekunden pro Aufgabe' : 'Stoppuhr'}${s.cfg.display === 'balls' ? ' · Kugeln' : ''}` +
+      (s.practice ? ' · Übungsrunde, zählt nicht für den Rekord' : ''),
+    title: s.practice ? 'Übung geschafft!' : 'Geschafft!',
+    imp,
+    rank,
+    rows,
+    earned,
+  });
+  resultKind = 'tasks';
+  $('knack-card').hidden = false;
 
   const knack = roundKnackpunkte(s.round.results);
   $('knack-list').innerHTML = knack.length
@@ -447,6 +458,49 @@ function finishRound() {
   practice.hidden = lastFocus.length === 0;
   practice.textContent = `Knackpunkte üben (${lastFocus.length})`;
 
+  showResult(imp);
+}
+
+let resultKind: 'tasks' | 'puzzle' = 'tasks';
+
+/** Times show the written-out unit small under the big number so the tiles do not wrap. */
+function timeTile(ms: number): string {
+  const t = formatTime(ms);
+  return `${t.value}<span class="unit">${t.unit}</span>`;
+}
+
+/** The parts of the result screen that every kind of round shares. */
+function fillResult(o: {
+  mode: string;
+  title: string;
+  imp: Improvement | null;
+  rank: number | null;
+  rows: [string, string][];
+  earned: ReturnType<typeof starsFor>;
+}) {
+  $('result-mode').textContent = o.mode;
+  $('result-title').textContent = o.title;
+  const badge = $('record-badge');
+  badge.hidden = !o.imp;
+  if (o.imp) badge.textContent = improvementText(o.imp);
+  // A record already has its badge; other top-20 rounds get their place on the Highscore page.
+  const rankLine = $('result-rank');
+  rankLine.hidden = !o.rank || !!o.imp;
+  if (o.rank) rankLine.textContent = `Platz ${o.rank} in deinen Highscores`;
+
+  const stats = $('result-stats');
+  stats.style.setProperty('--cols', String(o.rows.length));
+  stats.innerHTML = o.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+
+  $('stars-gain').textContent = `+${o.earned.total}`;
+  $('stars-row').innerHTML = Array.from({ length: o.earned.total }, (_, i) => starSvg(i)).join('');
+  $('stars-why').innerHTML = o.earned.parts
+    .map((p) => `<li><span>${p.label}</span><span class="stars-plus">+${p.stars}</span></li>`)
+    .join('');
+}
+
+function showResult(imp: Improvement | null) {
+  const badge = $('record-badge');
   show('result');
   if (imp) {
     badge.classList.remove('flash');
@@ -454,6 +508,39 @@ function finishRound() {
     badge.classList.add('flash');
   }
 }
+
+/** A solved puzzle: record per largest number (ranked by time), stars, result screen without Knackpunkte. */
+function finishPuzzle(summary: RoundSummary, puzzle: Puzzle) {
+  pz.stop();
+  const cfg: RoundConfig = { mode: 'puzzle', booster: false, length: 20, variant: 'clock', max: puzzle.max };
+  data.lastCfg = cfg;
+  const key = recordKey(cfg);
+  const list = data.history[key] ?? [];
+  const imp = improvement('clock', summary, list[0]);
+  const entry: BestRound = { totalMs: summary.totalMs, inTime: summary.count, count: summary.count, date: new Date().toISOString() };
+  const added = addToHistory(list, entry, 'clock');
+  data.history[key] = added.list;
+  scoreAnim = { key, prev: data.last[key] };
+  data.last[key] = entry;
+  const earned = starsFor({ practice: false, record: !!imp, wrong: summary.wrong, tooSlow: 0 });
+  data.stars += earned.total;
+  save(data);
+
+  fillResult({
+    mode: `Zahlenrätsel bis ${puzzle.max} · ${summary.count} Zahlen eingesetzt`,
+    title: 'Geschafft!',
+    imp,
+    rank: added.rank,
+    rows: [['Zeit', timeTile(summary.totalMs)], ['Fehler', String(summary.wrong)]],
+    earned,
+  });
+  resultKind = 'puzzle';
+  $('knack-card').hidden = true;
+  $<HTMLButtonElement>('practice').hidden = true;
+  showResult(imp);
+}
+
+const pz = createPuzzleView(finishPuzzle);
 
 /** Five-point star; fill and edge come from the accent tokens, --i staggers the pop-in. */
 const starSvg = (i: number) =>
@@ -476,7 +563,10 @@ function knackReason(r: TaskResult): string {
   return r.wrong ? `${r.wrong}× falsch · ${time}` : time;
 }
 
-$('again').addEventListener('click', () => startRound(session?.practice ?? false, session?.practice ? lastFocus : undefined));
+$('again').addEventListener('click', () => {
+  if (resultKind === 'puzzle') startPuzzle();
+  else startRound(session?.practice ?? false, session?.practice ? lastFocus : undefined);
+});
 $('practice').addEventListener('click', () => startRound(true, lastFocus));
 $('menu').addEventListener('click', () => {
   session = null;
@@ -704,7 +794,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-score-mode]').forEach((b) =>
 // ---- options dropdown (length, time variant, booster) ----
 
 const optionLabel = (c: RoundConfig) =>
-  [
+  c.mode === 'puzzle' ? `bis ${c.max ?? DEFAULT_PUZZLE_MAX}` : [
     c.display === 'balls' ? 'Kugeln' : '',
     c.booster ? `Booster bis ${MODES[c.mode].boosterRange}` : '',
     `${c.length} Aufgaben`,
@@ -714,6 +804,7 @@ const optionLabel = (c: RoundConfig) =>
     .join(' · ');
 
 function optionsFor(mode: Mode): RoundConfig[] {
+  if (mode === 'puzzle') return PUZZLE_MAXES.map((max) => ({ mode, booster: false, length: 20, variant: 'clock', max }));
   const boosters = MODES[mode].boosterRange === null ? [false] : [false, true];
   const out: RoundConfig[] = [];
   for (const display of ['numbers', 'balls'] as const)

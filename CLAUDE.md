@@ -63,3 +63,6 @@ Vite 8 + vanilla TypeScript 6, Vitest 5, @vitejs/plugin-basic-ssl, vite-plugin-p
 
 ## Compact instructions
 Preserve: current goal, changed files + why, open TODOs, unresolved errors verbatim, start/port setup.
+
+## Zahlenrätsel (mode `puzzle`)
+Cross-number puzzle: `src/logic/puzzle.ts` (lattice generator: numbers on even/even cells, equations are 5-cell runs; blanks chosen so propagation solves them; tray = blank values), `puzzle-round.ts` (stopwatch + placement), `src/puzzle-view.ts` (DOM: tap tile then blank, tile flies in). Setting `max` (10/20/50/100); record key `puzzle|<max>|clock|tap`; no stats/Knackpunkte. Home hides the task option rows for it; pause/quit go through `pauseRound`/`resumeRound` in `main.ts` (view `puzzle`).

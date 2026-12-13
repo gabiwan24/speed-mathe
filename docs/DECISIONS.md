@@ -79,3 +79,6 @@
 2026-10-11 – Empty ball fields get a fine rim in text colour (black light / white dark) – owner decision
 2026-10-11 – Answer box frame is back (plain frame in text colour, no fill, no colour on the ?) – owner decision
 2026-12-13 – Darstellung option Fünferblöcke removed again (only Zahlen and Kugeln) – owner decision
+2026-12-13 – New mode Zahlenrätsel (cross-number puzzle, + and −, numbers from a tray): own screen/session, option "Maximalzahl" 10/20/50/100 (all numbers ≤ max), stopwatch only, records per max ranked by time, no Knackpunkte; task options hidden for it – owner screenshot request
+2026-12-13 – Puzzle check = value equals the cell's solution; solution is unique because every blank is deducible by propagation (generator rejects other blank sets) – so equal tiles are interchangeable and no valid alternative can be rejected
+2026-12-13 – Option label column has a fixed min width (6em, fits "Maximalzahl") so the controls keep their left edge when rows appear or disappear

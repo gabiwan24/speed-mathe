@@ -31,6 +31,9 @@
         <button type="button" class="mode" role="radio" data-mode="mixed">
           <span class="mode-name">Bunt gemischt</span><span class="mode-range" data-range="mixed"></span>
         </button>
+        <button type="button" class="mode mode-wide" role="radio" data-mode="puzzle">
+          <span class="mode-name">Zahlenrätsel</span><span class="mode-range" data-range="puzzle"></span>
+        </button>
       </div>
 
       <div class="opt-row" id="booster-row">
@@ -41,7 +44,17 @@
         </div>
       </div>
 
-      <div class="opt-row">
+      <div class="opt-row" id="row-max" hidden>
+        <span class="setting-label">Maximalzahl</span>
+        <div class="segmented" data-setting="max" role="group" aria-label="Maximalzahl">
+          <button type="button" data-value="10">10</button>
+          <button type="button" data-value="20">20</button>
+          <button type="button" data-value="50">50</button>
+          <button type="button" data-value="100">100</button>
+        </div>
+      </div>
+
+      <div class="opt-row" id="row-length">
         <span class="setting-label">Aufgaben</span>
         <div class="segmented" data-setting="length" role="group" aria-label="Aufgaben">
           <button type="button" data-value="20">20</button>
@@ -49,7 +62,7 @@
         </div>
       </div>
 
-      <div class="opt-row">
+      <div class="opt-row" id="row-variant">
         <span class="setting-label">Zeit</span>
         <div class="segmented" data-setting="variant" role="group" aria-label="Zeit">
           <button type="button" data-value="limit">10 Sekunden pro Aufgabe</button>
@@ -57,7 +70,7 @@
         </div>
       </div>
 
-      <div class="opt-row">
+      <div class="opt-row" id="row-display">
         <span class="setting-label">Darstellung</span>
         <div class="segmented" data-setting="display" role="group" aria-label="Darstellung">
           <button type="button" data-value="numbers" aria-label="Zahlen" class="glyph"><span class="digits" aria-hidden="true"><span class="d1">1</span><span>2</span><span>3</span></span></button>
@@ -118,6 +131,23 @@
       </div>
     </section>
 
+    <!-- Zahlenrätsel: equations cross in a grid, the missing numbers wait in the tray -->
+    <section class="view play puzzle" id="puzzle" hidden>
+      <div class="play-top">
+        <button type="button" class="icon-btn" id="pz-quit" aria-label="Runde beenden" title="Runde beenden" data-tip="Runde beenden">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" fill="none" /></svg>
+        </button>
+        <span class="play-progress" id="pz-progress"></span>
+        <span class="play-clock"><span class="clock-val" id="pz-clock-val"></span><span class="clock-unit" id="pz-clock-unit"></span></span>
+      </div>
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="pz-fill"></div></div>
+      <div class="pz-area" id="pz-area">
+        <div class="pz-grid" id="pz-grid"></div>
+        <div class="feedback" id="pz-feedback">&nbsp;</div>
+      </div>
+      <div class="pz-tray" id="pz-tray"></div>
+    </section>
+
     <!-- Result -->
     <section class="view page" id="result" hidden>
       <header>
@@ -138,7 +168,7 @@
         <ul class="stars-why" id="stars-why"></ul>
       </section>
 
-      <section class="card knack">
+      <section class="card knack" id="knack-card">
         <h2>Knackpunkte</h2>
         <ol class="knack-list" id="knack-list"></ol>
       </section>

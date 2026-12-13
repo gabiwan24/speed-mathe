@@ -13,6 +13,8 @@ export interface RoundConfig {
   variant: Variant;
   /** Missing in saves from before the balls mode = numbers. */
   display?: Display;
+  /** Zahlenrätsel only: the largest number in the puzzle. */
+  max?: number;
 }
 
 export interface BestRound {
@@ -24,6 +26,8 @@ export interface BestRound {
 
 /** Records are kept per mode, booster, length, variant and input method (Regelbuch). */
 export function recordKey(cfg: RoundConfig, input: Input = 'tap'): string {
+  // The puzzle has no task count or time variant: one record list per largest number, ranked by time.
+  if (cfg.mode === 'puzzle') return ['puzzle', cfg.max ?? 20, 'clock', input].join('|');
   // Balls make a task easier, so they keep separate records; the numbers key stays unchanged for old saves.
   const parts: (string | number)[] = [cfg.mode, cfg.booster ? 'boost' : 'base', cfg.length, cfg.variant, input];
   if (cfg.display === 'balls') parts.push('balls');

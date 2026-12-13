@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ballPlan, ballShades } from '../src/logic/balls';
+import { ballPlan, ballShades, frameChunks } from '../src/logic/balls';
 import { factPool } from '../src/logic/tasks';
 
 const fact = (mode: 'love' | 'plus' | 'minus' | 'mixed', key: string, booster = false) =>
@@ -91,5 +91,24 @@ describe('verliebte Zahlen: balls follow the equation order', () => {
   it('"? + 4 = 10": gap first, the four balls at the end', () => {
     const g = ballPlan(fact('love', '?+4=10')).groups[0];
     expect(ballShades(g).map((s) => (s === 'empty' ? 'o' : 'x')).join('')).toBe('ooooooxxxx');
+  });
+});
+
+describe('five-block layout (frameChunks)', () => {
+  const s = (n: number) => ballShades({ color: 'a', filled: n, slots: n <= 10 ? 10 : Math.ceil(n / 10) * 10 }).map((x) => (x === 'empty' ? 'X' : 'O')).join('');
+
+  it('6 = one frame: top row full, bottom row 1 of 5 (owner mockup)', () => {
+    const [frame] = frameChunks(ballShades({ color: 'a', filled: 6, slots: 10 }).map((x) => (x === 'empty' ? 'X' : 'O')));
+    expect(frame.slice(0, 5).join('')).toBe('OOOOO');
+    expect(frame.slice(5).join('')).toBe('OXXXX');
+  });
+
+  it('12 = a full frame plus a second frame with 2 in its top row', () => {
+    const frames = frameChunks(s(12).split('')).map((f) => [f.slice(0, 5).join(''), f.slice(5).join('')]);
+    expect(frames).toEqual([['OOOOO', 'OOOOO'], ['OOXXX', 'XXXXX']]);
+  });
+
+  it('splits into frames of ten', () => {
+    expect(frameChunks(Array.from({ length: 30 }, (_, i) => i)).map((f) => f.length)).toEqual([10, 10, 10]);
   });
 });

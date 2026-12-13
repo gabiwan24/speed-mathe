@@ -46,6 +46,7 @@ describe('recordKey with display', () => {
     expect(recordKey({ ...base, display: 'numbers' })).toBe(recordKey(base));
     expect(recordKey(base)).toBe('plus|base|20|clock|tap');
     expect(recordKey({ ...base, display: 'balls' })).toBe('plus|base|20|clock|tap|balls');
+    expect(recordKey({ ...base, display: 'frames' })).toBe('plus|base|20|clock|tap|frames');
   });
 });
 

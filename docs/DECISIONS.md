@@ -78,3 +78,4 @@
 2026-10-11 – Answer field: no frame and no colour for the ? / typed number (undoes the yellow ? experiment); OK stays always highlighted – owner decision
 2026-10-11 – Empty ball fields get a fine rim in text colour (black light / white dark) – owner decision
 2026-10-11 – Answer box frame is back (plain frame in text colour, no fill, no colour on the ?) – owner decision
+2026-12-13 – New Darstellung option Fünferblöcke: balls as ten-frames (2 rows of 5, top row first), frames side by side, own records – owner mockup 6 + 12

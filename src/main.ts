@@ -4,10 +4,10 @@ import './styles/game.css';
 import { formatMs, formatTime } from './logic/format';
 import { addSlidingMarker, syncMarkers } from './markers';
 import { hideAnimated, showAnimated } from './motion.js';
-import { ballPlan, ballShades, frameChunks, type BallGroup } from './logic/balls';
+import { ballPlan, ballShades, type BallGroup } from './logic/balls';
 import { layoutTrack, spreadLabels } from './logic/scale';
 import { starsFor, starsText } from './logic/stars';
-import { addToHistory, improvement, recordKey, type BestRound, type Display, type Improvement, type RoundConfig } from './logic/records';
+import { addToHistory, improvement, recordKey, type BestRound, type Improvement, type RoundConfig } from './logic/records';
 import { Round, TASK_LIMIT_MS, type TaskResult } from './logic/round';
 import { addResults, focusFacts, roundKnackpunkte } from './logic/stats';
 import { load, save } from './logic/storage';
@@ -189,7 +189,7 @@ function renderTask() {
   task.classList.remove('enter');
   void task.offsetWidth;
   task.classList.add('enter');
-  renderBalls(fact, s.cfg.display ?? 'numbers');
+  renderBalls(fact, s.cfg.display === 'balls');
   renderInput();
 
   const n = s.round.index + 1;
@@ -205,28 +205,19 @@ function renderTask() {
 }
 
 /** Picture of the task: first number red, second blue, rows of ten with alternating bright/deep fives. */
-function renderBalls(fact: Fact, display: Display) {
+function renderBalls(fact: Fact, on: boolean) {
   const box = $('balls');
-  const on = display !== 'numbers';
-  const frames = display === 'frames';
   $('task-area').classList.toggle('with-balls', on);
   box.hidden = !on;
-  box.classList.toggle('frames', frames);
   if (!on) return;
   const plan = ballPlan(fact);
-  const ball = (g: BallGroup) => (shade: string) => `<i class="ball ${shade === 'empty' ? 'empty' : `${g.color} ${shade}`}"></i>`;
   const field = (g: BallGroup) =>
-    frames
-      ? // Five-blocks: every ten is a frame of two rows of five, the frames stand side by side.
-        `<div class="ball-field frames" data-round>${frameChunks(ballShades(g)).map((f) => `<div class="frame">${f.map(ball(g)).join('')}</div>`).join('')}</div>`
-      : `<div class="ball-field" data-round>${ballShades(g).map(ball(g)).join('')}</div>`;
+    `<div class="ball-field" data-round>${ballShades(g)
+      .map((shade) => `<i class="ball ${shade === 'empty' ? 'empty' : `${g.color} ${shade}`}"></i>`)
+      .join('')}</div>`;
   const [first, second] = plan.groups;
   // Row count drives the ball size in CSS so even six rows fit above the keypad on a small phone.
   box.style.setProperty('--rows', String(plan.groups.reduce((n, g) => n + g.slots / 10, 0)));
-  // Frames: total columns of balls and the frame count give the ball size that fits the width.
-  const nFrames = plan.groups.reduce((n, g) => n + g.slots / 10, 0);
-  box.style.setProperty('--frames', String(nFrames));
-  box.style.setProperty('--groups', String(plan.groups.length));
   box.innerHTML = field(first) + (second ? `<span class="ball-op">${plan.operator}</span>${field(second)}` : '');
   box.classList.remove('enter');
   void box.offsetWidth;
@@ -714,7 +705,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-score-mode]').forEach((b) =>
 
 const optionLabel = (c: RoundConfig) =>
   [
-    c.display === 'balls' ? 'Kugeln' : c.display === 'frames' ? 'Fünferblöcke' : '',
+    c.display === 'balls' ? 'Kugeln' : '',
     c.booster ? `Booster bis ${MODES[c.mode].boosterRange}` : '',
     `${c.length} Aufgaben`,
     c.variant === 'limit' ? '10 Sekunden pro Aufgabe' : 'Stoppuhr',
@@ -725,7 +716,7 @@ const optionLabel = (c: RoundConfig) =>
 function optionsFor(mode: Mode): RoundConfig[] {
   const boosters = MODES[mode].boosterRange === null ? [false] : [false, true];
   const out: RoundConfig[] = [];
-  for (const display of ['numbers', 'balls', 'frames'] as const)
+  for (const display of ['numbers', 'balls'] as const)
     for (const booster of boosters)
       for (const length of [20, 30] as const)
         for (const variant of ['limit', 'clock'] as const) out.push({ mode, booster, length, variant, display });

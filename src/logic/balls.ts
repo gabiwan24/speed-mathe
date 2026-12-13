@@ -60,13 +60,3 @@ export function ballShades(group: BallGroup): Shade[] {
     return !filled ? 'empty' : Math.floor((i % ROW) / BLOCK) === 0 ? 'bright' : 'deep';
   });
 }
-
-/**
- * Five-block layout: every ten becomes a frame of two rows of five (top row filled first), frames stand side
- * by side. The shades are the same as in the rows-of-ten layout, only the arrangement differs.
- */
-export function frameChunks<T>(shades: T[]): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < shades.length; i += ROW) out.push(shades.slice(i, i + ROW));
-  return out;
-}

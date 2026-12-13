@@ -483,17 +483,6 @@ strong { font-weight: var(--weight-medium); }
 .ball.b.bright { background: var(--ball-b); }
 .ball.b.deep { background: var(--ball-b-deep); }
 .ball-op { font: var(--weight-medium) var(--text-2xl)/1 var(--font-mono); }
-/* Five-blocks (Zehnerfelder): every ten = frame of two rows of five; frames side by side, the sign in the middle.
-   Ball size = what is left of the width after gaps (0.2rem between balls, 0.6rem between frames, 2.5rem sign) / balls across. */
-.balls.frames { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: var(--space-2); }
-.ball-field.frames {
-  --ball: min(2.5rem, calc((100cqw - 0.5rem - (var(--groups, 1) - 1) * 2.5rem - (var(--frames, 1) - var(--groups, 1)) * 0.6rem - var(--frames, 1) * 0.8rem) / (5 * var(--frames, 1))));
-  display: flex;
-  gap: 0.6rem;
-  width: auto;
-}
-.frame { display: grid; grid-template-columns: repeat(5, var(--ball)); gap: 0.2rem; }
-.ball-field.frames .ball { width: var(--ball); }
 .task-area.with-balls .task { font-size: clamp(2rem, 9vw, 3rem); }
 
 /* ---------- stars ---------- */
@@ -523,9 +512,3 @@ strong { font-weight: var(--weight-medium); }
 .glyph-balls .g1 { background: var(--surface); }
 .glyph-balls .g2 { background: var(--text-muted); }
 .glyph-balls .g3 { background: var(--text); }
-
-/* Darstellung option glyph: one ten-frame in black/white (top row full, bottom row 1 of 5 – the "6"). */
-.glyph-frame { display: grid; grid-template-columns: repeat(5, 0.5rem); gap: 0.15rem; }
-.glyph-frame .ball { border: 1px solid var(--text); box-sizing: border-box; }
-.glyph-frame .g1 { background: var(--surface); }
-.glyph-frame .g3 { background: var(--text); }

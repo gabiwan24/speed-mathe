@@ -3,8 +3,8 @@ import type { Mode } from './tasks';
 
 export type Input = 'tap';
 
-/** How a task is shown: numbers only, balls in rows of ten (Kugeln), or balls in five-blocks (Zehnerfelder side by side). */
-export type Display = 'numbers' | 'balls' | 'frames';
+/** How a task is shown: numbers only, or with balls (Kugeln) to count and see the five-blocks. */
+export type Display = 'numbers' | 'balls';
 
 export interface RoundConfig {
   mode: Mode;
@@ -27,7 +27,6 @@ export function recordKey(cfg: RoundConfig, input: Input = 'tap'): string {
   // Balls make a task easier, so they keep separate records; the numbers key stays unchanged for old saves.
   const parts: (string | number)[] = [cfg.mode, cfg.booster ? 'boost' : 'base', cfg.length, cfg.variant, input];
   if (cfg.display === 'balls') parts.push('balls');
-  if (cfg.display === 'frames') parts.push('frames');
   return parts.join('|');
 }
 

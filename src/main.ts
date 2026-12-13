@@ -9,7 +9,7 @@ import { layoutTrack, spreadLabels } from './logic/scale';
 import { starsFor, starsText } from './logic/stars';
 import { addToHistory, improvement, recordKey, type BestRound, type Improvement, type RoundConfig } from './logic/records';
 import { Round, TASK_LIMIT_MS, type RoundSummary, type TaskResult } from './logic/round';
-import { DEFAULT_PUZZLE_MAX, generatePuzzle, PUZZLE_MAXES, type Puzzle } from './logic/puzzle';
+import { clampPuzzleMax, generatePuzzle, PUZZLE_MAXES, type Puzzle } from './logic/puzzle';
 import { createPuzzleView } from './puzzle-view';
 import { addResults, focusFacts, roundKnackpunkte } from './logic/stats';
 import { load, save } from './logic/storage';
@@ -76,22 +76,25 @@ function renderHome() {
   });
   document.querySelectorAll<HTMLElement>('[data-range]').forEach((el) => {
     const mode = el.dataset.range as Mode;
-    el.textContent = `bis ${mode === 'puzzle' ? (s.max ?? DEFAULT_PUZZLE_MAX) : rangeOf(mode, mode === s.mode && boosterOn)}`;
+    el.textContent = `bis ${mode === 'puzzle' ? clampPuzzleMax(s.max) : rangeOf(mode, mode === s.mode && boosterOn)}`;
   });
 
   // The puzzle has its own option (largest number); the task options do not apply to it and are not shown.
   const isPuzzle = s.mode === 'puzzle';
   for (const id of ['row-length', 'row-variant', 'row-display']) setShown($(id), !isPuzzle);
   setShown($('row-max'), isPuzzle);
+  $<HTMLInputElement>('max-slider').value = String(clampPuzzleMax(s.max));
+  $('max-val').textContent = String(clampPuzzleMax(s.max));
+  $('max-slider').style.setProperty('--pct', `${((clampPuzzleMax(s.max) - 20) / 80) * 100}%`);
   // Modes without a booster simply do not show the switch.
   setShown($('booster-row'), info.boosterRange !== null);
   $('booster-range').textContent = info.boosterRange ? `bis ${info.boosterRange}` : '';
   $('booster').setAttribute('aria-checked', String(boosterOn));
 
   document.querySelectorAll<HTMLElement>('[data-setting]').forEach((group) => {
-    const key = group.dataset.setting as 'length' | 'variant' | 'display' | 'max';
+    const key = group.dataset.setting as 'length' | 'variant' | 'display';
     group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.value === String(s[key] ?? (key === 'max' ? DEFAULT_PUZZLE_MAX : 'numbers'))));
+      b.setAttribute('aria-pressed', String(b.dataset.value === String(s[key] ?? 'numbers')));
     });
   });
 
@@ -130,11 +133,12 @@ document.querySelectorAll<HTMLElement>('[data-setting]').forEach((group) => {
   group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
     b.addEventListener('click', () => {
       const v = b.dataset.value!;
-      const key = group.dataset.setting as 'length' | 'variant' | 'display' | 'max';
-      updateSettings(key === 'length' ? { length: Number(v) as 20 | 30 } : key === 'max' ? { max: Number(v) } : { [key]: v });
+      const key = group.dataset.setting as 'length' | 'variant' | 'display';
+      updateSettings(key === 'length' ? { length: Number(v) as 20 | 30 } : { [key]: v });
     });
   });
 });
+$('max-slider').addEventListener('input', (e) => updateSettings({ max: Number((e.target as HTMLInputElement).value) }));
 $('go').addEventListener('click', () => startRound(false));
 $('practice-home').addEventListener('click', () => startRound(true));
 
@@ -156,7 +160,7 @@ let session: Session | null = null;
 
 /** Zahlenrätsel: countdown, then the puzzle screen with the stopwatch. */
 function startPuzzle() {
-  const puzzle = generatePuzzle(data.settings.max ?? DEFAULT_PUZZLE_MAX);
+  const puzzle = generatePuzzle(clampPuzzleMax(data.settings.max));
   session = null;
   runCountdown(() => {
     show('puzzle');
@@ -794,7 +798,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-score-mode]').forEach((b) =>
 // ---- options dropdown (length, time variant, booster) ----
 
 const optionLabel = (c: RoundConfig) =>
-  c.mode === 'puzzle' ? `bis ${c.max ?? DEFAULT_PUZZLE_MAX}` : [
+  c.mode === 'puzzle' ? `bis ${clampPuzzleMax(c.max)}` : [
     c.display === 'balls' ? 'Kugeln' : '',
     c.booster ? `Booster bis ${MODES[c.mode].boosterRange}` : '',
     `${c.length} Aufgaben`,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equationHolds, generatePuzzle, PUZZLE_MAXES, solvable, type Puzzle } from '../src/logic/puzzle';
+import { clampPuzzleMax, equationHolds, generatePuzzle, PUZZLE_MAXES, solvable, type Puzzle } from '../src/logic/puzzle';
 import { PuzzleRound } from '../src/logic/puzzle-round';
 
 /** Small seeded generator so failures are reproducible. */
@@ -36,8 +36,8 @@ describe.each(PUZZLE_MAXES)('generatePuzzle (max %i)', (max) => {
       expect(p.eqs.length).toBeGreaterThanOrEqual(2);
       expect(p.cells.filter((c) => c.blank).length).toBeGreaterThanOrEqual(3);
     }
-    // Normal puzzles have at least 4 equations (the relaxed fallbacks must stay rare).
-    expect(puzzles.filter((p) => p.eqs.length >= 4).length).toBeGreaterThan(SEEDS * 0.9);
+    // Normal puzzles are well filled (the relaxed fallbacks must stay rare).
+    expect(puzzles.filter((p) => p.eqs.length >= 5).length).toBeGreaterThan(SEEDS * 0.9);
   });
 
   it('is solvable by propagation: the blanks follow from the given numbers', () => {
@@ -72,6 +72,13 @@ describe.each(PUZZLE_MAXES)('generatePuzzle (max %i)', (max) => {
   it('has plus and minus equations somewhere', () => {
     const ops = new Set(puzzles.flatMap((p) => p.cells.filter((c) => c.kind === 'op').map((c) => c.text)));
     expect(ops).toEqual(new Set(['+', '−']));
+  });
+});
+
+describe('clampPuzzleMax', () => {
+  it('keeps the slider range 20..100 in steps of 10', () => {
+    expect(PUZZLE_MAXES).toEqual([20, 30, 40, 50, 60, 70, 80, 90, 100]);
+    expect([undefined, 5, 10, 24, 55, 100, 500].map(clampPuzzleMax)).toEqual([20, 20, 20, 20, 60, 100, 100]);
   });
 });
 

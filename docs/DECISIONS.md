@@ -78,7 +78,10 @@
 2026-10-11 – Answer field: no frame and no colour for the ? / typed number (undoes the yellow ? experiment); OK stays always highlighted – owner decision
 2026-10-11 – Empty ball fields get a fine rim in text colour (black light / white dark) – owner decision
 2026-10-11 – Answer box frame is back (plain frame in text colour, no fill, no colour on the ?) – owner decision
+2026-12-13 – New Darstellung option Fünferblöcke: balls as ten-frames (2 rows of 5, top row first), frames side by side, own records – owner mockup 6 + 12 (commit 8325b5f)
 2026-12-13 – Darstellung option Fünferblöcke removed again (only Zahlen and Kugeln) – owner decision
 2026-12-13 – New mode Zahlenrätsel (cross-number puzzle, + and −, numbers from a tray): own screen/session, option "Maximalzahl" 10/20/50/100 (all numbers ≤ max), stopwatch only, records per max ranked by time, no Knackpunkte; task options hidden for it – owner screenshot request
 2026-12-13 – Puzzle check = value equals the cell's solution; solution is unique because every blank is deducible by propagation (generator rejects other blank sets) – so equal tiles are interchangeable and no valid alternative can be rejected
 2026-12-13 – Option label column has a fixed min width (6em, fits "Maximalzahl") so the controls keep their left edge when rows appear or disappear
+2026-12-13 – Saves with the removed display value 'frames' fall back to 'numbers' on load (the option had been deployed)
+2026-12-13 – Puzzle Maximalzahl is a slider 20–100 in steps of 10 (flat track, square yellow thumb) instead of 10/20/50/100 segments – owner decision; puzzles now have up to 8 equations on the 9x9 lattice

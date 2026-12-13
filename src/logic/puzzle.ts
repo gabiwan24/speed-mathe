@@ -10,13 +10,22 @@ import type { Rng } from './tasks';
  * accidental "reads-like-an-equation" neighbours exist (only end-to-end sharing needs an explicit check).
  */
 
-export const PUZZLE_MAXES = [10, 20, 50, 100] as const;
-export type PuzzleMax = (typeof PUZZLE_MAXES)[number];
-export const DEFAULT_PUZZLE_MAX: PuzzleMax = 20;
+/** Largest number, set with a slider in steps of 10. */
+export const PUZZLE_MIN = 20;
+export const PUZZLE_LIMIT = 100;
+export const PUZZLE_STEP = 10;
+export const PUZZLE_MAXES: number[] = Array.from({ length: (PUZZLE_LIMIT - PUZZLE_MIN) / PUZZLE_STEP + 1 }, (_, i) => PUZZLE_MIN + i * PUZZLE_STEP);
+export const DEFAULT_PUZZLE_MAX = 20;
+
+/** Any stored or typed value becomes a valid slider value. */
+export function clampPuzzleMax(n: number | undefined): number {
+  const v = Number.isFinite(n) ? (n as number) : DEFAULT_PUZZLE_MAX;
+  return Math.min(PUZZLE_LIMIT, Math.max(PUZZLE_MIN, Math.round(v / PUZZLE_STEP) * PUZZLE_STEP));
+}
 
 /** Lattice size = largest bounding box (cells). Chosen so cells stay finger-sized on a 320 px phone. */
 const LATTICE = 9;
-const TARGET_EQS = 6;
+const TARGET_EQS = 8;
 const BLANK_SHARE = 0.45;
 
 export interface PuzzleCell {
@@ -225,7 +234,7 @@ function finish(lat: Lattice, max: number, rng: Rng): Puzzle | null {
 
 /** A fresh puzzle whose numbers are all ≤ max. Always terminates: retries, then relaxes the equation count. */
 export function generatePuzzle(max: number, rng: Rng = Math.random): Puzzle {
-  for (const minEqs of [5, 4, 3, 2]) {
+  for (const minEqs of [6, 5, 4, 3, 2]) {
     for (let i = 0; i < 80; i++) {
       const lat = grow(max, minEqs, rng);
       const puzzle = lat && finish(lat, max, rng);

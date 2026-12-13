@@ -46,11 +46,9 @@
 
       <div class="opt-row" id="row-max" hidden>
         <span class="setting-label">Maximalzahl</span>
-        <div class="segmented" data-setting="max" role="group" aria-label="Maximalzahl">
-          <button type="button" data-value="10">10</button>
-          <button type="button" data-value="20">20</button>
-          <button type="button" data-value="50">50</button>
-          <button type="button" data-value="100">100</button>
+        <div class="opt-slider">
+          <input type="range" id="max-slider" min="20" max="100" step="10" value="20" aria-label="Maximalzahl" />
+          <output class="slider-val" id="max-val" for="max-slider">20</output>
         </div>
       </div>
 

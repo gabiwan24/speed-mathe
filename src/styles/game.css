@@ -567,3 +567,22 @@ strong { font-weight: var(--weight-medium); }
 /* A used tile keeps its place (nothing in the tray moves) and only fades out. */
 .pz-tile.used { opacity: 0; pointer-events: none; }
 .pz-ghost { position: fixed; z-index: 5; margin: 0; pointer-events: none; display: grid; place-items: center; }
+
+/* Maximalzahl slider: flat track, square yellow thumb (yellow = the selected value), value next to it. */
+.opt-slider { display: flex; align-items: center; gap: var(--space-3); min-width: 0; height: var(--btn-h); }
+.opt-slider input[type="range"] {
+  --pct: 0%;
+  flex: 1;
+  min-width: 0;
+  height: 1.5rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.opt-slider input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(to right, var(--text) var(--pct), var(--border-strong) var(--pct)); }
+.opt-slider input[type="range"]::-moz-range-track { height: 4px; background: linear-gradient(to right, var(--text) var(--pct), var(--border-strong) var(--pct)); }
+.opt-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.25rem; height: 1.5rem; margin-top: -10px; border-radius: 0; background: var(--accent); border: 1px solid var(--accent-edge); }
+.opt-slider input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.5rem; border-radius: 0; background: var(--accent); border: 1px solid var(--accent-edge); box-sizing: border-box; }
+.slider-val { min-width: 3ch; text-align: right; font: var(--weight-medium) var(--text-lg) var(--font-mono); font-variant-numeric: tabular-nums; }

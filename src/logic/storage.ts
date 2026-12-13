@@ -35,13 +35,15 @@ export function load(storage: Pick<Storage, 'getItem'> | undefined = globalThis.
     const data = JSON.parse(raw) as Partial<SaveData> & { records?: Record<string, BestRound> };
     if (data.v !== 1) return defaults();
     const base = defaults();
+    // A display option that no longer exists (Fünferblöcke was removed) falls back to numbers.
+    const display = (c: RoundConfig): RoundConfig => (c.display && c.display !== 'balls' ? { ...c, display: 'numbers' } : c);
     return {
       v: 1,
-      settings: { ...base.settings, ...data.settings },
+      settings: display({ ...base.settings, ...data.settings }),
       // Early builds stored only the single record per setting; it becomes the first history entry.
       history: data.history ?? Object.fromEntries(Object.entries(data.records ?? {}).map(([k, r]) => [k, [r]])),
       last: data.last ?? {},
-      lastCfg: data.lastCfg ?? null,
+      lastCfg: data.lastCfg ? display(data.lastCfg) : null,
       stars: typeof data.stars === 'number' && data.stars >= 0 ? Math.floor(data.stars) : 0,
       stats: data.stats ?? {},
     };

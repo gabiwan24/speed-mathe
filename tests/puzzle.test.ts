@@ -58,10 +58,16 @@ describe.each(COMBOS)('generatePuzzle (max %i, level %i)', (max, level) => {
     }
   });
 
-  it('tray = exactly the blank values, ascending', () => {
+  it('tray = the blank values plus 2 fake numbers that are no solution, ascending', () => {
     for (const p of puzzles) {
       const values = p.cells.filter((c) => c.blank).map((c) => c.value).sort((a, b) => a - b);
-      expect(p.tray).toEqual(values);
+      expect(p.decoys).toHaveLength(2);
+      for (const d of p.decoys) {
+        expect(values).not.toContain(d);
+        expect(d).toBeGreaterThanOrEqual(1);
+        expect(d).toBeLessThanOrEqual(max);
+      }
+      expect(p.tray).toEqual([...values, ...p.decoys].sort((a, b) => a - b));
     }
   });
 

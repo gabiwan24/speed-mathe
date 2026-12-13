@@ -52,6 +52,8 @@ export interface Puzzle {
   max: number;
   /** Values of the blanks, ascending – exactly one tile per blank, no decoys. */
   tray: number[];
+  /** The two fake tiles in the tray (never a solution value), so the last equation cannot be guessed by elimination. */
+  decoys: number[];
 }
 
 interface Eq {
@@ -180,6 +182,21 @@ function grow(max: number, minEqs: number, rng: Rng): Lattice | null {
   return lat.eqs.length >= minEqs ? lat : null;
 }
 
+const DECOYS = 2;
+
+/** Fake numbers close to real ones (±1..3), never equal to a blank's value, within 1..max. */
+function pickDecoys(values: number[], max: number, rng: Rng): number[] {
+  const taken = new Set(values);
+  const near = new Set<number>();
+  for (const v of values) for (const d of [-3, -2, -1, 1, 2, 3]) if (v + d >= 1 && v + d <= max && !taken.has(v + d)) near.add(v + d);
+  const out: number[] = [];
+  const pool = shuffle(rng, [...near]);
+  while (out.length < DECOYS && pool.length) out.push(pool.pop()!);
+  // Tiny ranges: any other number will do.
+  for (let v = 1; out.length < DECOYS && v <= max; v++) if (!taken.has(v) && !out.includes(v)) out.push(v);
+  return out;
+}
+
 /** True when repeatedly solving any equation with exactly one unknown fills every blank. */
 export function solvable(eqNums: number[][], blanks: Set<number>): boolean {
   const unknown = new Set(blanks);
@@ -230,6 +247,8 @@ function finish(lat: Lattice, max: number, level: PuzzleLevel, rng: Rng): Puzzle
   // Level 2 must really differ from level 1: some equation has two blanks (needs another equation first).
   if (level === 2 && !eqNums.some((e) => blanksIn(e) === 2)) return null;
   for (const id of blanks) cells[id].blank = true;
+  const values = [...blanks].map((i) => cells[i].value);
+  const decoys = pickDecoys(values, max, rng);
   return {
     level,
     rows: r1 - r0 + 1,
@@ -237,7 +256,8 @@ function finish(lat: Lattice, max: number, level: PuzzleLevel, rng: Rng): Puzzle
     cells,
     eqs,
     max,
-    tray: [...blanks].map((i) => cells[i].value).sort((a, b) => a - b),
+    tray: [...values, ...decoys].sort((a, b) => a - b),
+    decoys,
   };
 }
 
@@ -262,7 +282,7 @@ function fallback(max: number, level: PuzzleLevel): Puzzle {
     { r: 0, c: 3, kind: 'eq', text: '=', value: 0, blank: false },
     { r: 0, c: 4, kind: 'num', text: '5', value: 5, blank: false },
   ];
-  return { level, rows: 1, cols: 5, cells, eqs: [[0, 1, 2, 3, 4]], max, tray: [2] };
+  return { level, rows: 1, cols: 5, cells, eqs: [[0, 1, 2, 3, 4]], max, tray: [2, 4, 6], decoys: [4, 6] };
 }
 
 /** Does the equation hold? Used by tests (and as a safety net) – never trust stored answers alone. */
